@@ -1,6 +1,9 @@
 # Secrets — never commit
 config.sh
 
+# Personal / private notes — never commit
+social-posts.md
+
 # Python virtualenv (483 MB, recreate with pip install)
 venv/
 __pycache__/
