@@ -2,18 +2,21 @@
 """Mi Band 5 realtime heart-rate reader for macOS.
 
 Connects over BLE, performs the Huami authentication handshake using your
-band's 16-byte auth key, starts continuous heart-rate measurement, and prints
-each BPM reading as it arrives.
+band's 16-byte auth key, starts heart-rate measurement, and prints each BPM
+reading as it arrives.
 
 Usage:
     ./venv/bin/python heartrate.py <DEVICE_UUID> <AUTH_KEY_HEX>
 
   DEVICE_UUID   the CoreBluetooth UUID printed by scan.py
-  AUTH_KEY_HEX  32 hex chars (16 bytes), from get_authkey.py / huami-token.
-                A leading "0x" is fine.
+  AUTH_KEY_HEX  32 hex chars (16 bytes), extracted with huami-token
+                (see README). A leading "0x" is fine.
 
 You can also set them via env vars MIBAND_ADDR and MIBAND_KEY and run with
 no arguments.
+
+MODE=manual (default) re-triggers one-shot measurements, which reliably fire
+the sensor LEDs. MODE=continuous uses the band's continuous mode instead.
 """
 import asyncio
 import os
@@ -27,8 +30,6 @@ UUID_AUTH = "00000009-0000-3512-2118-0009af100700"
 # Standard Heart Rate service characteristics
 UUID_HR_MEASURE = "00002a37-0000-1000-8000-00805f9b34fb"   # notify: BPM values
 UUID_HR_CONTROL = "00002a39-0000-1000-8000-00805f9b34fb"   # write: control point
-# Huami sensor characteristic - needed to keep continuous HR streaming
-UUID_SENSOR = "00000001-0000-3512-2118-0009af100700"
 
 # Auth protocol bytes
 AUTH_REQ_RANDOM = b"\x02\x00"   # ask the band for a random challenge
@@ -106,15 +107,16 @@ async def main(address: str, key: bytes):
 
         # --- Heart rate ---
         def hr_handler(_sender, data: bytearray):
-            # measurement char: byte0 = flags, byte1 = BPM
-            if len(data) >= 2:
+            # measurement char: byte0 = flags, byte1 = BPM. The band sends 0
+            # while it is still measuring, so skip those (same as band_service).
+            if len(data) >= 2 and data[1] > 0:
                 bpm = data[1]
                 print(f"HR: {bpm} bpm")
 
         await client.start_notify(UUID_HR_MEASURE, hr_handler)
 
-        # MODE=manual uses one-shot measurement re-triggered on a timer (the
-        # most reliable way to keep the LEDs lit). MODE=continuous (default)
+        # MODE=manual (default) uses one-shot measurement re-triggered on a
+        # timer (the most reliable way to keep the LEDs lit). MODE=continuous
         # uses the band's continuous mode.
         mode = os.environ.get("MODE", "manual").lower()
 
