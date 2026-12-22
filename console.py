@@ -7,6 +7,7 @@ your heart rate fluctuates, then at the dashboard, band, and light.
 
     ./venv/bin/python console.py
 """
+import json
 import time
 from datetime import datetime
 
@@ -95,7 +96,6 @@ def main():
                 "SELECT id, kind, payload, status FROM commands WHERE id > ? ORDER BY id",
                 (last_cmd_id,),
             ).fetchall()
-        import json
         for cr in crows:
             last_cmd_id = cr["id"]
             payload = json.loads(cr["payload"] or "{}")

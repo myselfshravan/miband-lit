@@ -8,7 +8,9 @@ heart rate climbs. Run it alongside the band service.
     ./venv/bin/python wiz_pulse.py            # auto-discover the bulb
     WIZ_IP=192.168.1.42 ./venv/bin/python wiz_pulse.py
 
-Tune the range with HR_LOW / HR_HIGH env vars (defaults 50 / 150 bpm).
+By default the colour range auto-scales to your last 3 minutes of heart rate
+(70 / 110 bpm until there is enough data). Set HR_LOW / HR_HIGH to pin a fixed
+range instead.
 
 The WizLight class is reused from my wiz-hack project
 (https://github.com/myselfshravan/wiz-hack) — WiZ bulbs take JSON over UDP:38899.
@@ -120,9 +122,10 @@ def main():
     cur = [0.0, 255.0, 0.0]    # start green (resting)
     last_bpm = None
     frame = 0
+    refresh_frames = max(1, int(fps * 5))   # guard: WIZ_FPS < 0.2 would give 0
     while True:
         # Refresh the auto range every ~5s so it tracks your current HR band.
-        if auto and frame % int(fps * 5) == 0:
+        if auto and frame % refresh_frames == 0:
             low, high = auto_range((low, high))
         frame += 1
 

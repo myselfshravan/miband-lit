@@ -75,6 +75,21 @@ def parse_key(s: str) -> bytes:
     return key
 
 
+MAX_NOTIFY_BYTES = 80  # text budget for a single ANS write (no chunking)
+
+
+def encode_notification(category: int, text: str, limit: int = MAX_NOTIFY_BYTES) -> bytes:
+    """Build an ANS New Alert payload: <category> 0x01 <utf-8 text>.
+
+    The text is cut to `limit` UTF-8 bytes on a character boundary, so emoji
+    and other multi-byte characters can't push it past one write or leave a
+    half character on the band's screen.
+    """
+    raw = str(text).encode("utf-8", errors="ignore")[:limit]
+    raw = raw.decode("utf-8", errors="ignore").encode("utf-8")
+    return bytes([category, 0x01]) + raw
+
+
 async def authenticate(client: BleakClient, key: bytes) -> bool:
     done = asyncio.Event()
     ok = False
@@ -107,8 +122,7 @@ async def handle_command(client: BleakClient, kind: str, payload: dict):
         await client.write_gatt_char(UUID_IMMEDIATE_ALERT, bytes([level]), response=False)
     elif kind == "notify":
         category = ALERT_CATEGORIES.get(payload.get("category", "sms"), 0x05)
-        text = str(payload.get("text", ""))[:80]  # keep within a single write
-        msg = bytes([category, 0x01]) + text.encode("utf-8", errors="ignore")
+        msg = encode_notification(category, payload.get("text", ""))
         await client.write_gatt_char(UUID_NEW_ALERT, msg, response=True)
     elif kind == "stop_vibrate":
         await client.write_gatt_char(UUID_IMMEDIATE_ALERT, b"\x00", response=False)
