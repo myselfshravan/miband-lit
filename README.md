@@ -1,5 +1,7 @@
 # miband-lit ⌚️❤️
 
+[![CI](https://github.com/myselfshravan/miband-lit/actions/workflows/ci.yml/badge.svg)](https://github.com/myselfshravan/miband-lit/actions/workflows/ci.yml)
+
 **I cracked my Mi Band 5's Bluetooth auth handshake and now my heartbeat streams
 live into my own code.** No Zepp app. No cloud. A ₹2000 fitness band, a Mac,
 and Python.
